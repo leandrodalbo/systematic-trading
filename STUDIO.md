@@ -54,7 +54,8 @@ page: "Research only. Not financial advice." No email, no cookies, no tracking.
   in the site's own files, no outside service.
 - **Market:** one entry per week (`market/<YYYY-MM-DD>/`, the day of the closing prices, so
   usually a Friday), plus one for a really big day. Every entry is kept, so each X post links to
-  its own. Titles short, with numbers.
+  its own. Titles short, with numbers. Data line: "Alpaca closing prices, adjusted for dividends
+  and splits" (trade-plumber asks for `adjustment=all`), not Yahoo (user, 2026-11-28).
 - **Notes:** one question, one chart, what the data said.
 - **System:** how Kotlin and Python work together, plus build entries.
 - **Concepts:** one plain page per word we use (what it is, how to read it, a real example). Only
