@@ -262,3 +262,80 @@ Keep it simple and straightforward.
 - Total loss.
 - Avg loss, avg loss %.
 - Largest loss.
+
+## Day 4 (2026-11-30): chapter 5, Transformations (not finished)
+
+Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-systems-by-howard-bandy/>
+(someone's notes on the book).
+
+### Indicators
+
+- Indicator: a calculation based on price and volume.
+- The chain: raw data → transformation → rules → signals → trades → account balance.
+
+### Is the indicator any good?
+
+- Ideal indicator example: low value when the price change ahead is negative, high value when it's positive.
+- Define a goal, then plot the data and look at it:
+  - horizontal axis: indicator value
+  - vertical axis: price change ahead (a winning long trade = positive number)
+- Used for: checking an indicator before building rules on it.
+
+### Distribution of indicators
+
+- Bounded: has a lowest and a highest value. Stochastic oscillator.
+- Unbounded: no limits. Z-score, Bollinger %B.
+- Used for: classifying indicators. 
+
+### PDF and CDF
+
+- PDF = Probability Density Function: how likely each value is. The bell curve is the PDF of a
+  normal distribution: values near the mean are common, far from it are rare.
+  - f(x) = 1 / (σ·√(2π)) · e^(−½·((x − μ) / σ)²). μ = mean, σ = std dev.
+- CDF = Cumulative Distribution Function: the chance of a value at or below x. Goes from 0 to 1.
+- The PDF is the derivative of the CDF (how fast the CDF changes).
+- Used for: describing how an indicator's values are spread.
+
+### Transformation
+
+- Takes each value in a set of data and works out a matching output value.
+- Transfer function: the transformation drawn as a graph.
+  - input: horizontal axis
+  - output: vertical axis
+  - output range, e.g. 0 to 100
+- A true function (in maths): only one output for each input.
+- Used for: step 2 of the chain, turning raw data into an indicator the rules can use.
+
+### Re-scaling
+
+- The simplest transformation.
+- A linear (straight-line) change: the distance between any two values stays in proportion.
+- Used for: moving a set of values into a new set with a new range, e.g. 0 to 100.
+
+### Z transformation
+
+- Re-scales the data to a new mean and std dev.
+- Y = (X − input mean) / input std dev × new std dev + new mean
+- Z-score: normalizes the indicator to a mean == 0 and a std_dev == 1, whatever the original distribution.
+  - Z = (X − mean) / std dev: how many std devs a value is from the mean.
+  - Same as the `z_score` in `indicators/mean_reversion.py`.
+- Used for: mean reversion entries, e.g. price 2 std devs below the 20-day mean (Bollinger Bands, Day 1).
+
+### Out-of-range values
+
+- In some cases we know the min and max.
+- The transformation must give an accurate, deterministic output (same input → same output) for
+  every input, even those out of range.
+- Clip: replace a value that is out of range with the limit.
+- Squash: push extreme values inside the range instead of cutting them. use the "logistic function".
+  - Keeps as much of the linear relationship as possible and handles unknown out-of-range values.
+- Done with sigmoid functions, which can change the output range.
+- Used for: unbounded indicators, when new data goes past the min and max we know.
+
+### Logistic function
+
+- One of the sigmoid functions (sigmoid = S-shaped curve).
+- Y = 1 / (1 + e^(−x))
+- Output always between 0 and 1. Middle almost a straight line, ends flat.
+- Used for: squashing out-of-range values.
+- Values ranging −10 to 10.
