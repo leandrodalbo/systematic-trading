@@ -416,6 +416,7 @@ Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-syst
 
 - Where a value sits inside its own range over a lookback: 0 = lowest, 100 = highest.
 - PIR = (x − lowest x) / (highest x − lowest x) × 100, over the last n bars.
+  - Same as `position_in_range` in `indicators/mean_reversion.py`. NaN when the window is flat or has a missing value.
 - Same idea as the stochastic oscillator, which does it on price.
 - Bandy feeds the DPO into PIR: "Position In Range of Detrended Oscillator" (listing 5.6), then a
   system on it, PIRDPO (listing 5.7). Rules not read yet.
