@@ -338,4 +338,88 @@ Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-syst
 - Y = 1 / (1 + e^(−x))
 - Output always between 0 and 1. Middle almost a straight line, ends flat.
 - Used for: squashing out-of-range values.
-- Values ranging −10 to 10.
+- The book's chart: input from −10 to 10.
+
+### Softmax
+
+- A sigmoid that lets you choose how much of the transformation stays linear.
+- λ (lambda): how many std devs around the mean stay linear. Lower λ = more room for out-of-range values.
+- a = (x − mean) × 2π / (λ × std dev)
+- Y = 1 / (1 + e^(−a)). Same as the logistic function, with `a` in place of x.
+- e = 2.71828, π = 3.14159.
+- Accepts data of any range. Output between 0 and 1.
+- Not the same as the "softmax" in machine learning (that one turns a list of scores into probabilities).
+
+### Hyperbolic tangent (tanh)
+
+- Another sigmoid. No parameters.
+- tanh(x) = (e^x − e^(−x)) / (e^x + e^(−x)) = (e^(2x) − 1) / (e^(2x) + 1)
+- Accepts any input. Output between −1 and 1.
+- Often the second step: first a Z transformation (mean 0, std dev 1), then tanh.
+
+### Fisher transformation
+
+- z = ½ × ln((1 + r) / (1 − r)) = artanh(r). The opposite of tanh.
+- Input between −1 and 1 (not −1 or 1 exactly). Output: any value, close to a normal distribution.
+
+### Stationary
+
+- A series is stationary when its mean and std dev stay stable over time.
+- When a metric (mean, std dev) changes from one period to another, the data is non-stationary for that metric.
+- Removing non-stationarity makes analysis easier and the indicator more useful.
+- Two transformations help: differencing and detrending.
+
+### Differencing
+
+- Output: the difference between data points (today − yesterday).
+- When prices move a lot over the years, divide by the price: a % change.
+- Removes the trend, so the mean stays steadier.
+
+### Detrending
+
+- A series can be split into two or more related series.
+- Work out a moving average of the raw data, then subtract it from the raw data.
+  - The moving average: the slow part (the trend).
+  - What's left: the fast part (the residual).
+
+### Technical indicators are transformations
+
+- Worked out over a sliding window with a lookback length. The window slides along the data.
+- An indicator can be applied to the output of another indicator.
+- Proof that it works: the validation phase.
+
+### Moving average
+
+- Mean reversion systems start by finding the mean.
+- Moving average: the mean of the data in the sliding window.
+- Lag: the time between the last point and the mean. A 200-day MA that turns from up to down is
+  reacting to changes in the last 100 days.
+- Good for: showing the mean (the price to revert to), maybe telling long periods from short ones.
+- Bad for: buy and sell signals.
+
+### Moving average crossover
+
+- Old technical analysis says the crossing of two averages matters. Simple, exponential or weighted.
+- Results differ by how closely each average follows the data, how much lag, how smooth.
+- Bandy's test: not much profit, low risk.
+
+### Detrended price oscillator (DPO)
+
+- DPO = close − moving average. The high-frequency residual.
+  - Same as `detrended_price_oscillator` in `indicators/mean_reversion.py` (as a %, uses `vs_average`).
+- Above 0: price above the MA. Below 0: price below the MA. Crossing 0: price crossing the MA.
+- Mean reversion: enter when the DPO is below 0 (oversold).
+- StockCharts' DPO shifts the MA back by (length / 2 + 1) days, to find cycles. Its last value is
+  days old, so it can't give today's signal. Bandy's detrending has no shift.
+
+### Position in range (PIR)
+
+- Where a value sits inside its own range over a lookback: 0 = lowest, 100 = highest.
+- PIR = (x − lowest x) / (highest x − lowest x) × 100, over the last n bars.
+- Same idea as the stochastic oscillator, which does it on price.
+- Bandy feeds the DPO into PIR: "Position In Range of Detrended Oscillator" (listing 5.6), then a
+  system on it, PIRDPO (listing 5.7). Rules not read yet.
+
+Checked against: <https://en.wikipedia.org/wiki/Fisher_transformation>,
+<https://en.wikipedia.org/wiki/Hyperbolic_functions>, <https://en.wikipedia.org/wiki/Stationary_process>,
+<https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/detrended-price-oscillator-dpo>.
