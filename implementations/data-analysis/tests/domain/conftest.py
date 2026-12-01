@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pandas as pd
 import pytest
 
@@ -16,6 +18,14 @@ def closed_trade(setup):
             quantity=100,
             days_held=days_held,
         )
+    return build
+
+
+@pytest.fixture
+def trade_with(trade, setup):
+    """Builds the `trade` fixture's SPY trade at 100 with some setup fields changed (`None` = off)."""
+    def build(**changes):
+        return OpenTrade.from_entry(trade.ticker, trade.entry_date, trade.entry_price, replace(setup, **changes))
     return build
 
 

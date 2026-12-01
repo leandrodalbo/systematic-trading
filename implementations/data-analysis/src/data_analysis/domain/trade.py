@@ -10,10 +10,11 @@ from data_analysis.domain.market import BarColumn
 
 @dataclass(frozen=True)
 class SystemTradeSetup:
+    """Each exit rule is optional: `None` means off, so the trade never exits for that reason."""
     system: str
-    stop_percent: float
-    target_percent: float
-    holding_days: int
+    stop_percent: float | None = None
+    target_percent: float | None = None
+    holding_days: int | None = None
 
 
 class ExitReason(Enum):
@@ -49,8 +50,8 @@ class OpenTrade:
     ticker: str
     entry_date: pd.Timestamp
     entry_price: float
-    stop_price: float
-    target_price: float
+    stop_price: float | None
+    target_price: float | None
     setup: SystemTradeSetup
 
     @classmethod
@@ -65,38 +66,17 @@ class OpenTrade:
             setup=setup,
         )
 
-    def stop_reached(self, low: float) -> bool:
-        """Checked on the low: the stop can be hit during the day, even if the close is above it."""
-        return low <= self.stop_price
-
-    def target_reached(self, high: float) -> bool:
-        """Checked on the high: the target can be hit during the day, even if the close is below it."""
-        return high >= self.target_price
-
-    def holding_days_reached(self, days_held: int) -> bool:
-        """`days_held` counts bars since the entry bar, which is day 0."""
-        return days_held >= self.setup.holding_days
-
     def exit_on(self, date: pd.Timestamp, bar: pd.Series, days_held: int) -> Exit | None:
-        """The exit for this bar at its fill price; `None` means nothing was hit, keep the trade."""
-        match self._exit_reason(bar, days_held):
-            case ExitReason.STOP:
-                return Exit.at_stop(date, bar[BarColumn.OPEN], self.stop_price)
-            case ExitReason.TARGET:
-                return Exit.at_target(date, self.target_price)
-            case ExitReason.HOLDING_DAYS:
-                return Exit.at_close(date, bar[BarColumn.CLOSE])
-            case None:
-                return None
-
-    def _exit_reason(self, bar: pd.Series, days_held: int) -> ExitReason | None:
-        """The stop wins, then the target, then holding days; `None` when nothing was hit."""
-        if self.stop_reached(bar[BarColumn.LOW]):
-            return ExitReason.STOP
-        if self.target_reached(bar[BarColumn.HIGH]):
-            return ExitReason.TARGET
-        if self.holding_days_reached(days_held):
-            return ExitReason.HOLDING_DAYS
+        """The exit for this bar at its fill price; `None` means nothing was hit, keep the trade.
+        The stop wins, then the target, then holding days; a rule that is off never exits.
+        The stop is checked on the low and the target on the high, since both can be hit during the day.
+        `days_held` counts bars since the entry bar, which is day 0."""
+        if self.stop_price is not None and bar.at[BarColumn.LOW] <= self.stop_price:
+            return Exit.at_stop(date, bar.at[BarColumn.OPEN], self.stop_price)
+        if self.target_price is not None and bar.at[BarColumn.HIGH] >= self.target_price:
+            return Exit.at_target(date, self.target_price)
+        if self.setup.holding_days is not None and days_held >= self.setup.holding_days:
+            return Exit.at_close(date, bar.at[BarColumn.CLOSE])
         return None
 
     def profit_at(self, price: float, quantity: float) -> float:
@@ -121,11 +101,15 @@ class ClosedTrade:
         return self.profit / (self.open_trade.entry_price * self.quantity) * PERCENT
 
 
-def _stop_price(entry_close: float, stop_percent: float) -> float:
-    """A `stop_percent` of 2 puts the stop 2% below the entry close."""
+def _stop_price(entry_close: float, stop_percent: float | None) -> float | None:
+    """A `stop_percent` of 2 puts the stop 2% below the entry close; `None` when the stop is off."""
+    if stop_percent is None:
+        return None
     return entry_close * (1 - stop_percent / PERCENT)
 
 
-def _target_price(entry_close: float, target_percent: float) -> float:
-    """A `target_percent` of 5 puts the target 5% above the entry close."""
+def _target_price(entry_close: float, target_percent: float | None) -> float | None:
+    """A `target_percent` of 5 puts the target 5% above the entry close; `None` when the target is off."""
+    if target_percent is None:
+        return None
     return entry_close * (1 + target_percent / PERCENT)

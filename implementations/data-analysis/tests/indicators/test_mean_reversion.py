@@ -2,7 +2,11 @@ import math
 
 import pytest
 
-from data_analysis.indicators.mean_reversion import detrended_price_oscillator, position_in_range, z_score
+from data_analysis.indicators.mean_reversion import (
+    detrended_price_oscillator,
+    position_in_range,
+    z_score,
+)
 
 
 def test_z_score_above_mean(daily):
