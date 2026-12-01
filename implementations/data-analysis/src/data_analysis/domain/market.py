@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum, StrEnum
+from typing import Self
 
 import pandas as pd
 
@@ -25,6 +26,21 @@ class BarColumn(StrEnum):
     HIGH = "high"
     LOW = "low"
     CLOSE = "close"
+
+
+@dataclass(frozen=True)
+class Bar:
+    """One daily bar, with plain float prices."""
+    open: float
+    high: float
+    low: float
+    close: float
+
+    @classmethod
+    def all_from(cls, bars: pd.DataFrame) -> list[Self]:
+        """Each row of a bars table as a `Bar`, in the table's order."""
+        columns = (bars[column].to_numpy(dtype=float) for column in BarColumn)
+        return [cls(*prices) for prices in zip(*columns)]
 
 
 class Cross(Enum):

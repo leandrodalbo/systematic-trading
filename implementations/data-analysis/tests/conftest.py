@@ -1,6 +1,7 @@
 import pandas as pd
 import pytest
 
+from data_analysis.domain.market import Bar
 from data_analysis.domain.trade import OpenTrade, SystemTradeSetup
 
 
@@ -20,9 +21,9 @@ def setup():
 
 @pytest.fixture
 def bar():
-    """Builds one daily bar, like a row of the bars table."""
+    """Builds one daily bar."""
     def build(open, high, low, close):
-        return pd.Series({"open": open, "high": high, "low": low, "close": close}, dtype=float)
+        return Bar(open=open, high=high, low=low, close=close)
     return build
 
 

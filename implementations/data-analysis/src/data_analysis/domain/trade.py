@@ -5,7 +5,7 @@ from typing import Self
 import pandas as pd
 
 from data_analysis.core.constants import PERCENT
-from data_analysis.domain.market import BarColumn
+from data_analysis.domain.market import Bar
 
 
 @dataclass(frozen=True)
@@ -66,17 +66,17 @@ class OpenTrade:
             setup=setup,
         )
 
-    def exit_on(self, date: pd.Timestamp, bar: pd.Series, days_held: int) -> Exit | None:
+    def exit_on(self, date: pd.Timestamp, bar: Bar, days_held: int) -> Exit | None:
         """The exit for this bar at its fill price; `None` means nothing was hit, keep the trade.
         The stop wins, then the target, then holding days; a rule that is off never exits.
         The stop is checked on the low and the target on the high, since both can be hit during the day.
         `days_held` counts bars since the entry bar, which is day 0."""
-        if self.stop_price is not None and bar.at[BarColumn.LOW] <= self.stop_price:
-            return Exit.at_stop(date, bar.at[BarColumn.OPEN], self.stop_price)
-        if self.target_price is not None and bar.at[BarColumn.HIGH] >= self.target_price:
+        if self.stop_price is not None and bar.low <= self.stop_price:
+            return Exit.at_stop(date, bar.open, self.stop_price)
+        if self.target_price is not None and bar.high >= self.target_price:
             return Exit.at_target(date, self.target_price)
         if self.setup.holding_days is not None and days_held >= self.setup.holding_days:
-            return Exit.at_close(date, bar.at[BarColumn.CLOSE])
+            return Exit.at_close(date, bar.close)
         return None
 
     def profit_at(self, price: float, quantity: float) -> float:
