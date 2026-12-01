@@ -16,7 +16,6 @@ class _Holding:
         """Bars since the entry bar (day 0), at bar `number`."""
         return number - self.entry_number
 
-
 def run_backtest(
     bars: pd.DataFrame,
     entries: pd.Series,
@@ -37,23 +36,42 @@ def run_backtest(
     equity: dict[pd.Timestamp, float] = {}
     window = bars.loc[start:end]
     for number, (date, bar) in enumerate(zip(pd.DatetimeIndex(window.index), Bar.all_from(window))):
-        sold = _exit(holding, date, bar, number)
-        if holding is not None and sold is not None:
-            trades.append(_closed(holding, sold, number))
-            holding = None
-        if holding is None and entries.at[date]:
-            trade = OpenTrade.from_entry(ticker, date, bar.close, setup)
-            holding = _Holding(trade=trade, quantity=trade_size / bar.close, entry_number=number)
+        if holding is not None:
+            holding = _sell_if_hit(holding, date, bar, number, trades)
+        if holding is None:
+            holding = _buy_on_entry(bool(entries.at[date]), ticker, date, bar, number, setup, trade_size)
         equity[date] = initial_equity + sum(trade.profit for trade in trades) + _open_profit(holding, bar)
     return trades, pd.Series(equity)
 
 
-def _exit(holding: _Holding | None, date: pd.Timestamp, bar: Bar, number: int) -> Exit | None:
-    """`None` when nothing is held or nothing was hit."""
-    if holding is None:
+def _sell_if_hit(
+    holding: _Holding, date: pd.Timestamp, bar: Bar, number: int, trades: list[ClosedTrade]
+) -> _Holding | None:
+    """While holding: when the bar hits an exit, adds the closed trade to `trades` and returns `None`
+    (nothing held); otherwise keeps holding."""
+    sold = holding.trade.exit_on(date, bar, days_held=holding.days_held(number))
+    if sold is not None:
+        trades.append(_closed(holding, sold, number))
         return None
-    return holding.trade.exit_on(date, bar, days_held=holding.days_held(number))
-
+    else:
+        return holding
+    
+def _buy_on_entry(
+    entry: bool,
+    ticker: str,
+    date: pd.Timestamp,
+    bar: Bar,
+    number: int,
+    setup: SystemTradeSetup,
+    trade_size: float,
+) -> _Holding | None:
+    """While not holding: on an entry day, buys `trade_size` worth at the close; otherwise stays out (`None`)."""
+    if entry == True:
+        trade = OpenTrade.from_entry(ticker, date, bar.close, setup)
+        return _Holding(trade=trade, quantity=trade_size / bar.close, entry_number=number)
+    else:    
+        return None
+    
 
 def _closed(holding: _Holding, sold: Exit, number: int) -> ClosedTrade:
     return ClosedTrade(
