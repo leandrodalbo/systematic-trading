@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from data_analysis.domain.trade import Exit, ExitReason, OpenTrade
+from data_analysis.domain.trade import Exit, ExitReason, OpenTrade, SystemTradeSetup
 
 
 def test_open_trade(trade, setup):
@@ -17,24 +17,6 @@ def test_zero_stop_at_entry(trade, setup):
     opened = OpenTrade.from_entry(ticker=trade.ticker, entry_date=trade.entry_date, entry_close=100, setup=no_room)
 
     assert opened.stop_price == pytest.approx(100)
-
-
-def test_stop_reached(trade):
-    assert trade.stop_reached(low=98)
-    assert trade.stop_reached(low=97)
-    assert not trade.stop_reached(low=98.01)
-
-
-def test_target_reached(trade):
-    assert trade.target_reached(high=105)
-    assert trade.target_reached(high=106)
-    assert not trade.target_reached(high=104.99)
-
-
-def test_holding_days_reached(trade):
-    assert trade.holding_days_reached(days_held=7)
-    assert trade.holding_days_reached(days_held=8)
-    assert not trade.holding_days_reached(days_held=6)
 
 
 def test_no_exit(trade, bar, exit_date):
@@ -73,3 +55,30 @@ def test_exit_order(trade, bar, exit_date):
     assert trade.exit_on(exit_date, bar(open=100, high=106, low=97, close=100), days_held=3) == at_stop
     assert trade.exit_on(exit_date, bar(open=101, high=106, low=100, close=104), days_held=7) == at_target
     assert trade.exit_on(exit_date, bar(open=99, high=100, low=97, close=99), days_held=7) == at_stop
+
+
+def test_setup_all_off_by_default():
+    bare = SystemTradeSetup(system="pirdpo")
+
+    assert (bare.stop_percent, bare.target_percent, bare.holding_days) == (None, None, None)
+
+
+def test_all_off(trade_with, bar, exit_date):
+    all_off = trade_with(stop_percent=None, target_percent=None, holding_days=None)
+
+    assert (all_off.stop_price, all_off.target_price) == (None, None)
+    assert all_off.exit_on(exit_date, bar(open=100, high=1000, low=1, close=100), days_held=1000) is None
+
+
+@pytest.mark.parametrize(
+    "changes, low, high, days_held, price, reason",
+    [
+        pytest.param({"stop_percent": None}, 50, 106, 3, 105, ExitReason.TARGET, id="target-without-stop"),
+        pytest.param({"target_percent": None}, 100, 1000, 7, 102, ExitReason.HOLDING_DAYS, id="close-without-target"),
+        pytest.param({"target_percent": None, "holding_days": None}, 97, 1000, 1000, 98, ExitReason.STOP, id="stop-only"),
+    ],
+)
+def test_exit_with_some_off(trade_with, bar, exit_date, changes, low, high, days_held, price, reason):
+    result = trade_with(**changes).exit_on(exit_date, bar(open=101, high=high, low=low, close=102), days_held=days_held)
+
+    assert result == Exit(date=exit_date, price=price, reason=reason)

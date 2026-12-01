@@ -25,5 +25,5 @@ def _reference(closes: pd.Series, since: Since, period: pd.Timedelta) -> pd.Seri
 
 def _close_days_ago(closes: pd.Series, period: pd.Timedelta) -> pd.Series:
     """The close `period` before each day, or the last close before that if it's missing."""
-    earlier_dates = closes.index - period
+    earlier_dates = pd.DatetimeIndex(closes.index) - period
     return closes.reindex(earlier_dates, method="ffill").set_axis(closes.index)
