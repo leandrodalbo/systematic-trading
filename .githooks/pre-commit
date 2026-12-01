@@ -1,0 +1,15 @@
+#!/bin/sh
+# Runs the data-analysis checks (tests, ruff, pyright) when a commit touches that folder.
+# Switch on once per clone: git config core.hooksPath .githooks
+# Skip in an emergency: git commit --no-verify
+set -e
+
+DATA_ANALYSIS="implementations/data-analysis"
+
+if git diff --cached --name-only | grep -q "^$DATA_ANALYSIS/"; then
+    echo "pre-commit: checking $DATA_ANALYSIS"
+    cd "$DATA_ANALYSIS"
+    uv run pytest -q
+    uv run ruff check
+    uv run pyright
+fi
