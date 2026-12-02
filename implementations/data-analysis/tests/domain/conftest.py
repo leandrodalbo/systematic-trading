@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from data_analysis.domain.summary import Summary
-from data_analysis.domain.trade import ClosedTrade, Exit, OpenTrade
+from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason, OpenTrade
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def closed_trade(setup):
         entry_date = pd.Timestamp("2026-01-05")
         return ClosedTrade(
             open_trade=OpenTrade.from_entry("SPY", entry_date, 100, setup),
-            exit=Exit.at_close(entry_date + pd.Timedelta(days=days_held), exit_price),
+            exit=Exit.at_close(entry_date + pd.Timedelta(days=days_held), exit_price, ExitReason.HOLDING_DAYS),
             quantity=100,
             days_held=days_held,
         )

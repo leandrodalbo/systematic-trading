@@ -5,11 +5,12 @@ that compares the runs, per ticker.
 """
 
 import argparse
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from report import finished, print_summaries
 
 from data_analysis.backtest.run import run_backtest
 from data_analysis.data.bars import load_bars
@@ -57,11 +58,6 @@ RUNS = [
     _Run("BTC/USD", AssetClass.CRYPTO, MarketDirection.BEARISH, WIDE),
 ]
 
-PERCENT_SUFFIX = "_percent"
-RATIO_FIELDS = {"car_mdd"}
-MONEY_FORMAT = "{:,.0f}"
-RATIO_FORMAT = "{:.2f}"
-
 CHART_FILE = "chart.png"
 FIGURE_SIZE = (13, 7)
 HEIGHT_RATIOS = [3, 2]
@@ -83,9 +79,11 @@ COLORS = {
 
 def main() -> None:
     output_dir = _output_dir()
-    bars = {run.symbol: _finished(load_bars(run.symbol, run.asset_class)) for run in RUNS}
+    bars = {run.symbol: finished(load_bars(run.symbol, run.asset_class)) for run in RUNS}
     results = [_backtest(run, bars[run.symbol]) for run in RUNS]
-    _print_table(results)
+    header = (f"{SYSTEM}: {DAYS_IN_A_ROW} days in a row, {HOLDING_DAYS} holding days, "
+              f"{TRADE_SIZE:,} per trade on {INITIAL_EQUITY:,}")
+    print_summaries(header, {result.run.label: result.summary for result in results})
     _save_chart(results, list(bars), output_dir / CHART_FILE)
 
 
@@ -93,11 +91,6 @@ def _output_dir() -> Path:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path, help=f"folder for {CHART_FILE}")
     return parser.parse_args().output_dir
-
-
-def _finished(bars: pd.DataFrame) -> pd.DataFrame:
-    """Drops today's bar: it is still moving."""
-    return bars[bars.index < pd.Timestamp.today().normalize()]
 
 
 def _backtest(run: _Run, bars: pd.DataFrame) -> _Result:
@@ -114,25 +107,6 @@ def _backtest(run: _Run, bars: pd.DataFrame) -> _Result:
         trade_size=TRADE_SIZE,
     )
     return _Result(run=run, summary=Summary.from_run(trades, equity, INITIAL_EQUITY), equity=equity)
-
-
-def _print_table(results: list[_Result]) -> None:
-    print(f"{SYSTEM}: {DAYS_IN_A_ROW} days in a row, {HOLDING_DAYS} holding days, "
-          f"{TRADE_SIZE:,} per trade on {INITIAL_EQUITY:,}")
-    table = pd.DataFrame({
-        result.run.label: {name: _format(name, value) for name, value in asdict(result.summary).items()}
-        for result in results
-    })
-    print(table.to_string())
-
-
-def _format(name: str, value: float | None) -> str:
-    """% values and ratios with 2 decimals, money and counts with none; `None` stays `None`."""
-    if value is None:
-        return str(value)
-    if name.endswith(PERCENT_SUFFIX) or name in RATIO_FIELDS:
-        return RATIO_FORMAT.format(value)
-    return MONEY_FORMAT.format(value)
 
 
 def _save_chart(results: list[_Result], symbols: list[str], path: Path) -> None:

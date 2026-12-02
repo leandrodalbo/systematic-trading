@@ -25,8 +25,11 @@ def run_backtest(
     end: pd.Timestamp,
     initial_equity: float,
     trade_size: float,
+    exits: pd.Series | None = None,
 ) -> tuple[list[ClosedTrade], pd.Series]:
     """Walks the bars from `start` to `end`, one trade at most: each bar checks the exit first, then the entry.
+
+    `exits` is shaped like `entries`; `None` means no signal exits.
 
     Returns the closed trades and the equity at each close. A trade still open on `end` stays open:
     it is not in the trades, but the equity counts it at the last close.
@@ -37,19 +40,26 @@ def run_backtest(
     window = bars.loc[start:end]
     for number, (date, bar) in enumerate(zip(pd.DatetimeIndex(window.index), Bar.all_from(window))):
         if holding is not None:
-            holding = _sell_if_hit(holding, date, bar, number, trades)
+            holding = _should_sell(holding, date, bar, number, _exit_signal(exits, date), trades)
         if holding is None:
             holding = _buy_on_entry(bool(entries.at[date]), ticker, date, bar, number, setup, trade_size)
         equity[date] = initial_equity + sum(trade.profit for trade in trades) + _open_profit(holding, bar)
     return trades, pd.Series(equity)
 
 
-def _sell_if_hit(
-    holding: _Holding, date: pd.Timestamp, bar: Bar, number: int, trades: list[ClosedTrade]
+def _exit_signal(exits: pd.Series | None, date: pd.Timestamp) -> bool:
+    """The sell signal on `date`; always `False` when the system gives no `exits`."""
+    if exits is None:
+        return False
+    return bool(exits.at[date])
+
+
+def _should_sell(
+    holding: _Holding, date: pd.Timestamp, bar: Bar, number: int, exit_signal: bool, trades: list[ClosedTrade]
 ) -> _Holding | None:
     """While holding: when the bar hits an exit, adds the closed trade to `trades` and returns `None`
     (nothing held); otherwise keeps holding."""
-    sold = holding.trade.exit_on(date, bar, days_held=holding.days_held(number))
+    sold = holding.trade.exit_on(date, bar, days_held=holding.days_held(number), exit_signal=exit_signal)
     if sold is not None:
         trades.append(_closed(holding, sold, number))
         return None

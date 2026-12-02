@@ -21,6 +21,7 @@ class ExitReason(Enum):
     STOP = "stop"
     TARGET = "target"
     HOLDING_DAYS = "holding_days"
+    EXIT_SIGNAL = "exit_signal"
 
 
 @dataclass(frozen=True)
@@ -40,9 +41,9 @@ class Exit:
         return cls(date=date, price=target_price, reason=ExitReason.TARGET)
 
     @classmethod
-    def at_close(cls, date: pd.Timestamp, close: float) -> Self:
-        """Holding days reached: the trade sells at the bar's close."""
-        return cls(date=date, price=close, reason=ExitReason.HOLDING_DAYS)
+    def at_close(cls, date: pd.Timestamp, close: float, reason: ExitReason) -> Self:
+        """Sells at the bar's close."""
+        return cls(date=date, price=close, reason=reason)
 
 
 @dataclass(frozen=True)
@@ -66,17 +67,17 @@ class OpenTrade:
             setup=setup,
         )
 
-    def exit_on(self, date: pd.Timestamp, bar: Bar, days_held: int) -> Exit | None:
-        """The exit for this bar at its fill price; `None` means nothing was hit, keep the trade.
-        The stop wins, then the target, then holding days; a rule that is off never exits.
-        The stop is checked on the low and the target on the high, since both can be hit during the day.
-        `days_held` counts bars since the entry bar, which is day 0."""
+    def exit_on(self, date: pd.Timestamp, bar: Bar, days_held: int, exit_signal: bool = False) -> Exit | None:
+        """The exit for this bar, or `None` to keep the trade.
+        Order: stop (on the low), target (on the high), holding days, exit signal. Day 0 is the entry bar."""
         if self.stop_price is not None and bar.low <= self.stop_price:
             return Exit.at_stop(date, bar.open, self.stop_price)
         if self.target_price is not None and bar.high >= self.target_price:
             return Exit.at_target(date, self.target_price)
         if self.setup.holding_days is not None and days_held >= self.setup.holding_days:
-            return Exit.at_close(date, bar.close)
+            return Exit.at_close(date, bar.close, ExitReason.HOLDING_DAYS)
+        if exit_signal:
+            return Exit.at_close(date, bar.close, ExitReason.EXIT_SIGNAL)
         return None
 
     def profit_at(self, price: float, quantity: float) -> float:
