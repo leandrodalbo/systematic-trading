@@ -263,7 +263,7 @@ Keep it simple and straightforward.
 - Avg loss, avg loss %.
 - Largest loss.
 
-## Day 4 (2026-11-30): chapter 5, Transformations (not finished)
+## Day 4 (2026-11-30): chapter 5, Transformations
 
 Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-systems-by-howard-bandy/>
 (someone's notes on the book).
@@ -423,4 +423,52 @@ Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-syst
 
 Checked against: <https://en.wikipedia.org/wiki/Fisher_transformation>,
 <https://en.wikipedia.org/wiki/Hyperbolic_functions>, <https://en.wikipedia.org/wiki/Stationary_process>,
-<https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/detrended-price-oscillator-dpo>.
+<https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/detrended-price-oscillator-dpo>,
+<https://backtrader.readthedocs.io/en/latest/_modules/backtrader/indicators/dv2.html> (DV2),
+<https://www.aaii.com/journal/article/classic-technical-indicators-the-basics-of-the-relative-strength-index> (RSI),
+<https://chartschool.stockcharts.com/table-of-contents/market-indicators/advance-decline-line> (breadth),
+<https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/stochastic-oscillator> (stochastic).
+
+
+### DV (David Varadi), with a rank transformation
+
+- Compares the close with the middle of the day's range (the average of high and low).
+- y = C / (0.5 × (H + L)) − 1
+- DV(2) = MA(y, 2). 2 = lookback length, MA = simple moving average.
+- The close is always between the high and the low, so y is near 0. Its min and max are usually
+  between −1 and 1, but can go past them.
+- Rank transformation: the percent rank of DV over a lookback gives a value from 0 to 100.
+- Used for: a bounded alternative to RSI(2).
+
+### Diffusion index
+
+- A composite made from many individual results.
+- Example: the advance-decline index. Each stock adds one thing: did its last close go up or down
+  from the one before?
+- DiffIndex = AdvIss / (AdvIss + DecIss). AdvIss = stocks that went up, DecIss = stocks that went down.
+- Output between 0 and 1: the share of stocks that went up.
+- Daily history for NYSE and NASDAQ is easy to find.
+- Used for: market breadth, how many stocks join a move. Trading an index ETF (e.g. SPY), its
+  price alone doesn't show if the move is broad or just a few big stocks.
+  - Index up + most stocks up: the move is confirmed.
+  - Index up + fewer stocks up (divergence): the move is weak, maybe a turning point.
+
+### Stochastic
+
+- Where one data point sits inside the range of the data over a lookback.
+- St = 100 × (P(i) − Min(P)) / (Max(P) − Min(P))
+- Same formula as PIR (above), done on price.
+- Used for: oversold / overbought. Below 20 = price near the bottom of its recent range (mean
+  reversion long). Above 80 = near the top.
+- Careful: in a strong downtrend it can stay below 20 for a long time. A low reading alone isn't a trade.
+
+### RSI
+
+- RSI = 100 − 100 / (1 + RS). RS = G / L = average gain ÷ average loss (losses as positive numbers).
+- The same thing, simpler: RSI = 100 × G / (G + L).
+  - 100 − 100 / (1 + RS) = 100 × RS / (1 + RS)
+  - Put RS = G / L in, multiply top and bottom by L: 100 × G / (G + L).
+- So RSI = the share of the movement that went up, from 0 to 100.
+- Used for: oversold / overbought, from how the recent moves split between up and down.
+- RSI(2) below 10: very oversold (Day 1). Buy it only in a rising market (price above the 200-day
+  average): short sharp dips there tend to come back (Day 1, claim 1).

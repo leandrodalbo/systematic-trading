@@ -57,6 +57,24 @@ def test_exit_order(trade, bar, exit_date):
     assert trade.exit_on(exit_date, bar(open=99, high=100, low=97, close=99), days_held=7) == at_stop
 
 
+def test_exit_on_signal(trade, trade_with, bar, exit_date):
+    on_signal = Exit(date=exit_date, price=102, reason=ExitReason.EXIT_SIGNAL)
+    stop_only = trade_with(target_percent=None, holding_days=None)
+
+    assert trade.exit_on(exit_date, bar(open=101, high=103, low=100, close=102), days_held=3, exit_signal=True) == on_signal
+    assert stop_only.exit_on(exit_date, bar(open=101, high=1000, low=100, close=102), days_held=1000, exit_signal=True) == on_signal
+
+
+def test_priority_before_signal(trade, bar, exit_date):
+    at_stop = Exit(date=exit_date, price=98, reason=ExitReason.STOP)
+    at_target = Exit(date=exit_date, price=105, reason=ExitReason.TARGET)
+    at_close = Exit(date=exit_date, price=102, reason=ExitReason.HOLDING_DAYS)
+
+    assert trade.exit_on(exit_date, bar(open=100, high=101, low=97, close=100), days_held=3, exit_signal=True) == at_stop
+    assert trade.exit_on(exit_date, bar(open=101, high=106, low=100, close=104), days_held=3, exit_signal=True) == at_target
+    assert trade.exit_on(exit_date, bar(open=101, high=103, low=100, close=102), days_held=7, exit_signal=True) == at_close
+
+
 def test_setup_all_off_by_default():
     bare = SystemTradeSetup(system="pirdpo")
 

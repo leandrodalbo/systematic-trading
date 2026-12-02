@@ -15,8 +15,9 @@ def bars():
 
 @pytest.fixture
 def backtest(setup):
-    """Runs SPY with 100,000 initial equity and 10,000 per trade; start and end default to the first and last bar."""
-    def run(bars, entries, start=None, end=None):
+    """Runs SPY with 100,000 initial equity and 10,000 per trade; start and end default to the first and last bar.
+    Without `exits` the run gets `None`: no signal exits."""
+    def run(bars, entries, start=None, end=None, exits=None):
         return run_backtest(
             bars=bars,
             entries=pd.Series(entries, index=bars.index),
@@ -26,6 +27,7 @@ def backtest(setup):
             end=end if end is not None else bars.index[-1],
             initial_equity=100_000,
             trade_size=10_000,
+            exits=pd.Series(exits, index=bars.index) if exits is not None else None,
         )
     return run
 
