@@ -12,7 +12,7 @@ from data_analysis.indicators.mean_reversion import (
 )
 
 
-def signals(
+def pir_dpo_signals(
     closes: pd.Series,
     ma_window: int = PIR_DPO_SYSTEM_MA_WINDOW,
     pir_window: int = PIR_DPO_SYSTEM_PIR_WINDOW,
