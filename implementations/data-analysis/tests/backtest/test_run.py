@@ -1,6 +1,7 @@
 import pytest
 
-from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason, OpenTrade
+from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason
+from data_analysis.rules.exits import HoldingDays, PirDpoAbove
 
 
 def test_no_trades(backtest, bars):
@@ -12,16 +13,15 @@ def test_no_trades(backtest, bars):
     assert list(equity) == [100_000, 100_000, 100_000]
 
 
-def test_exit_at_target(backtest, bars, setup):
+def test_exit_at_target(backtest, bars, trade):
     days = bars([(100, 100, 100, 100), (101, 106, 100, 104), (104, 104, 104, 104)])
-    entry_day, exit_day = days.index[0], days.index[1]
 
     trades, equity = backtest(days, entries=[True, False, False])
 
     assert trades == [
         ClosedTrade(
-            open_trade=OpenTrade.from_entry("SPY", entry_day, 100, setup),
-            exit=Exit(date=exit_day, price=105, reason=ExitReason.TARGET),
+            open_trade=trade,
+            exit=Exit(date=days.index[1], price=105, reason=ExitReason.TARGET),
             quantity=100,
             days_held=1,
         )
@@ -74,48 +74,13 @@ def test_entry_while_holding(backtest, bars):
     assert list(equity) == [100_000, 100_100, 100_200]
 
 
-def test_exit_on_signal(backtest, bars, setup):
-    days = bars([(100, 100, 100, 100), (100, 101, 99, 100), (101, 102, 100, 101.5)])
-    entry_day, exit_day = days.index[0], days.index[2]
-
-    trades, equity = backtest(days, entries=[True, False, False], exits=[False, False, True])
-
-    assert trades == [
-        ClosedTrade(
-            open_trade=OpenTrade.from_entry("SPY", entry_day, 100, setup),
-            exit=Exit(date=exit_day, price=101.5, reason=ExitReason.EXIT_SIGNAL),
-            quantity=100,
-            days_held=2,
-        )
-    ]
-    assert list(equity) == [100_000, 100_000, 100_150]
-
-
-def test_sell_and_buy_same_day(backtest, bars):
+def test_sell_and_buy_same_close(backtest, bars):
     days = bars([(100, 100, 100, 100), (101, 102, 100, 102), (102, 103, 101, 103)])
 
-    trades, equity = backtest(days, entries=[True, True, False], exits=[False, True, False])
+    trades, equity = backtest(days, entries=[True, True, False], exit_rules=(HoldingDays(days=1),))
 
-    assert [trade.exit.reason for trade in trades] == [ExitReason.EXIT_SIGNAL]
+    assert [(trade.exit.date, trade.exit.price) for trade in trades] == [(days.index[1], 102), (days.index[2], 103)]
     assert list(equity) == pytest.approx([100_000, 100_200, 100_298.0392], abs=0.0001)
-
-
-def test_exit_signal_on_entry_day(backtest, bars):
-    days = bars([(100, 100, 100, 100), (100, 101, 100, 101)])
-
-    trades, equity = backtest(days, entries=[True, False], exits=[True, False])
-
-    assert trades == []
-    assert list(equity) == [100_000, 100_100]
-
-
-def test_exit_signal_while_out(backtest, bars):
-    flat = bars([(100, 100, 100, 100), (100, 100, 100, 100), (100, 100, 100, 100)])
-
-    trades, equity = backtest(flat, entries=[False, False, False], exits=[True, True, True])
-
-    assert trades == []
-    assert list(equity) == [100_000, 100_000, 100_000]
 
 
 def test_before_start(backtest, bars):
@@ -126,3 +91,26 @@ def test_before_start(backtest, bars):
     assert trades == []
     assert list(equity.index) == [days.index[1], days.index[2]]
     assert list(equity) == [100_000, 100_000]
+
+
+def test_exit_after_end(backtest, bars):
+    days = bars([(100, 100, 100, 100), (100, 101, 99, 101), (99, 100, 97, 99)])
+
+    trades, equity = backtest(days, entries=[True, False, False], end=days.index[1])
+
+    assert trades == []
+    assert list(equity) == [100_000, 100_100]
+
+
+def test_exit_uses_bars_before_start(backtest, closing_at):
+    """PIRDPO needs four bars before its first value; only one comes after the start."""
+    days = closing_at([100, 110, 120, 110, 100, 110])
+
+    trades, _ = backtest(
+        days,
+        entries=[False, False, False, False, True, False],
+        start=days.index[4],
+        exit_rules=(PirDpoAbove(level=75, ma_window=2, pir_window=3),),
+    )
+
+    assert [trade.exit for trade in trades] == [Exit(days.index[5], 110, ExitReason.EXIT_SIGNAL)]

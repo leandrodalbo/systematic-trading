@@ -472,3 +472,40 @@ Checked against: <https://en.wikipedia.org/wiki/Fisher_transformation>,
 - Used for: oversold / overbought, from how the recent moves split between up and down.
 - RSI(2) below 10: very oversold (Day 1). Buy it only in a rising market (price above the 200-day
   average): short sharp dips there tend to come back (Day 1, claim 1).
+
+## Day 5 (2026-12-03): chapter 6, Exits
+
+Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-systems-by-howard-bandy/>
+(someone's notes on the book),
+<https://therighttrader.com/learn/comparisons/trailing-stop-vs-fixed-stop-loss> (trailing vs fixed stop).
+
+### Logic exit
+
+- The main exit in most systems: a rule sells when the price has risen enough.
+- Moving average: the close crosses above the 5 to 8-day simple MA.
+- RSI(2): crosses up through 65 to 75.
+- Z-score (8 or 9 days): crosses up through 0 (the price is back at its mean). Waiting for 1 works as well or better.
+
+### Holding period
+
+- Sell after n days.
+- Used for: closing trades that are unlikely to gain more.
+
+### Profit target
+
+- Sell when the trade is up by a set %.
+- Closer target: more winning trades, less profit on each.
+- Used for: small trades, less than about 2%.
+
+### Trailing exit (trailing stop)
+
+- A stop that moves up when the price rises, and never moves down.
+- Start it far enough below the entry, so it isn't hit in the first day or two.
+- Example: buy at 100 with a 5% stop at 95. Price rises to 110, the stop moves up to 104.50.
+
+### Max-loss exit
+
+- A stop at a fixed price below the entry. It never moves.
+- Not the same as a trailing exit: in the example above, it stays at 95.
+- Hurts swing trading systems. Our PIRDPO test agrees: the 5% stop hurt QQQ and BTC.
+- Without it, single losses can be deep: up to 17% (QQQ) and 24% (BTC) in that test.

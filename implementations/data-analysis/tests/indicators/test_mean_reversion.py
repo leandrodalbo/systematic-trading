@@ -5,6 +5,7 @@ import pytest
 from data_analysis.indicators.mean_reversion import (
     detrended_price_oscillator,
     position_in_range,
+    relative_strength_index,
     z_score,
 )
 
@@ -71,3 +72,28 @@ def test_pir_not_ready(daily, values, window, not_ready):
 
 def test_pir_empty_series(daily):
     assert position_in_range(daily([]), window=3).empty
+
+
+@pytest.mark.parametrize(
+    "closes, expected",
+    [
+        pytest.param([10, 11, 8], 25.0, id="mostly-down"),
+        pytest.param([10, 11, 12], 100.0, id="all-up"),
+        pytest.param([12, 11, 10], 0.0, id="all-down"),
+        pytest.param([10, 10, 11], 100.0, id="rise-after-flat"),
+        pytest.param([50, 10, 11, 8], 25.0, id="old-move-drops-out"),
+    ],
+)
+def test_rsi(daily, closes, expected):
+    assert relative_strength_index(daily(closes), window=2).iloc[-1] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "closes, not_ready",
+    [
+        pytest.param([10, 11, 8], [True, True, False], id="needs-full-window"),
+        pytest.param([10, 10, 10], [True, True, True], id="flat-window"),
+    ],
+)
+def test_rsi_not_ready(daily, closes, not_ready):
+    assert relative_strength_index(daily(closes), window=2).isna().tolist() == not_ready
