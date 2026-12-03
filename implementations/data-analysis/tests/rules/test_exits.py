@@ -3,7 +3,16 @@ from dataclasses import replace
 import pytest
 
 from data_analysis.domain.trade import Exit, ExitReason
-from data_analysis.rules.exits import HoldingDays, PirDpoAbove, ProfitTarget, StopLoss
+from data_analysis.rules.exits import (
+    CloseAboveAverage,
+    HoldingDays,
+    PirDpoAbove,
+    ProfitTarget,
+    RsiReaches,
+    StopLoss,
+    TrailingStop,
+    ZScoreReaches,
+)
 
 
 @pytest.mark.parametrize(
@@ -24,6 +33,27 @@ def test_zero_stop(trade, bars):
     days = bars([(100, 100, 100, 100), (101, 102, 100, 101)])
 
     assert StopLoss(percent=0).first_exit(trade, days) == Exit(days.index[1], 100, ExitReason.STOP)
+
+
+@pytest.mark.parametrize(
+    "next_bars, price",
+    [
+        pytest.param([(95, 96, 90, 92)], 90, id="start"),
+        pytest.param([(100, 110, 91, 108), (108, 109, 103, 104)], 103.5032, id="tighter-after-a-rise"),
+        pytest.param([(100, 120, 91, 118), (118, 119, 114, 115)], 114.2819, id="tighter-after-a-bigger-rise"),
+        pytest.param([(100, 110, 91, 108), (108, 108, 104, 105), (105, 106, 103, 104)], 103.5032, id="never-moves-down"),
+        pytest.param([(100, 110, 91, 108), (102, 103, 101, 102)], 102, id="gap-down"),
+    ],
+)
+def test_trailing_stop(trade, bars, next_bars, price):
+    """The last bar hits the stop. The entry day's high (130) came before the entry, so it doesn't count."""
+    days = bars([(100, 130, 100, 100), *next_bars])
+
+    sold = TrailingStop(start_percent=10).first_exit(trade, days)
+
+    assert sold is not None
+    assert (sold.date, sold.reason) == (days.index[-1], ExitReason.STOP)
+    assert sold.price == pytest.approx(price, abs=0.0001)
 
 
 @pytest.mark.parametrize(
@@ -71,11 +101,47 @@ def test_pir_dpo_not_above(trade, closing_at, level, closes):
 
 
 @pytest.mark.parametrize(
+    "rule, closes",
+    [
+        pytest.param(CloseAboveAverage(window=3), [12, 11, 10, 11.5], id="close-above-average"),
+        pytest.param(RsiReaches(level=75, window=2), [10, 9, 12], id="rsi-on-the-level"),
+        pytest.param(RsiReaches(level=70, window=2), [10, 9, 12], id="rsi-above-the-level"),
+        pytest.param(ZScoreReaches(level=0, window=3), [12, 10, 11], id="z-score-on-the-level"),
+        pytest.param(ZScoreReaches(level=-0.5, window=3), [12, 10, 11], id="z-score-above-the-level"),
+    ],
+)
+def test_indicator_exit(trade, closing_at, rule, closes):
+    """The last close is the first one that hits the rule."""
+    days = closing_at(closes)
+
+    assert rule.first_exit(trade, days) == Exit(days.index[-1], closes[-1], ExitReason.EXIT_SIGNAL)
+
+
+@pytest.mark.parametrize(
+    "rule, closes",
+    [
+        pytest.param(CloseAboveAverage(window=3), [12, 10, 11], id="close-on-the-average"),
+        pytest.param(CloseAboveAverage(window=3), [10, 11], id="average-not-ready"),
+        pytest.param(CloseAboveAverage(window=3), [10, 10, 10, 10], id="average-flat"),
+        pytest.param(RsiReaches(level=75, window=2), [10, 9, 11], id="rsi-below-the-level"),
+        pytest.param(RsiReaches(level=75, window=2), [10, 11], id="rsi-not-ready"),
+        pytest.param(RsiReaches(level=75, window=2), [10, 10, 10, 10], id="rsi-flat"),
+        pytest.param(ZScoreReaches(level=1, window=3), [12, 10, 11], id="z-score-below-the-level"),
+        pytest.param(ZScoreReaches(level=0, window=3), [10, 11], id="z-score-not-ready"),
+        pytest.param(ZScoreReaches(level=0, window=3), [10, 10, 10, 10], id="z-score-flat"),
+    ],
+)
+def test_no_indicator_exit(trade, closing_at, rule, closes):
+    assert rule.first_exit(trade, closing_at(closes)) is None
+
+
+@pytest.mark.parametrize(
     "rule",
     [
         pytest.param(StopLoss(percent=2), id="stop-loss"),
         pytest.param(ProfitTarget(percent=5), id="profit-target"),
         pytest.param(HoldingDays(days=2), id="holding-days"),
+        pytest.param(TrailingStop(start_percent=10), id="trailing-stop"),
     ],
 )
 def test_no_exit(trade, bars, rule):
@@ -90,6 +156,9 @@ def test_no_exit(trade, bars, rule):
         pytest.param(StopLoss(percent=2), id="stop-loss"),
         pytest.param(ProfitTarget(percent=5), id="profit-target"),
         pytest.param(PirDpoAbove(level=75, ma_window=2, pir_window=3), id="pir-dpo-above"),
+        pytest.param(TrailingStop(start_percent=10), id="trailing-stop"),
+        pytest.param(CloseAboveAverage(window=2), id="close-above-average"),
+        pytest.param(ZScoreReaches(level=0.9, window=3), id="z-score-reaches"),
     ],
 )
 def test_no_exit_up_to_entry_day(trade, bars, rule):

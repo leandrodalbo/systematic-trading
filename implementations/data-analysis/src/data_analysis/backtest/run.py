@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from data_analysis.domain.market import Bar
+from data_analysis.domain.market import BarColumn
 from data_analysis.domain.trade import ClosedTrade, Exit, OpenTrade
 from data_analysis.systems.system import System
 
@@ -36,16 +36,16 @@ def run_backtest(
     holding: _Holding | None = None
     equity: dict[pd.Timestamp, float] = {}
     entries = system.entry_signals(bars)
-    window = bars.loc[start:end]
-    for number, (date, bar) in enumerate(zip(pd.DatetimeIndex(window.index), Bar.all_from(window))):
+    closes = bars.loc[start:end, BarColumn.CLOSE]
+    for number, (date, close) in enumerate(zip(pd.DatetimeIndex(closes.index), closes)):
         sold = _sold_on(date, holding, number)
         if sold is not None:
             trades.append(sold)
             holding = None
         if holding is None and entries.at[date]:
-            opened = OpenTrade(ticker=ticker, entry_date=date, entry_price=bar.close)
+            opened = OpenTrade(ticker=ticker, entry_date=date, entry_price=close)
             holding = _buy(opened, system, bars, trade_size, number)
-        equity[date] = initial_equity + sum(trade.profit for trade in trades) + _open_profit(holding, bar)
+        equity[date] = initial_equity + sum(trade.profit for trade in trades) + _open_profit(holding, close)
     return trades, pd.Series(equity)
 
 
@@ -71,8 +71,8 @@ def _sold_on(date: pd.Timestamp, holding: _Holding | None, number: int) -> Close
     )
 
 
-def _open_profit(holding: _Holding | None, bar: Bar) -> float:
-    """The open trade marked at this bar's close; 0 when nothing is held."""
+def _open_profit(holding: _Holding | None, close: float) -> float:
+    """The open trade marked at `close`; 0 when nothing is held."""
     if holding is None:
         return 0
-    return holding.trade.profit_at(bar.close, holding.quantity)
+    return holding.trade.profit_at(close, holding.quantity)
