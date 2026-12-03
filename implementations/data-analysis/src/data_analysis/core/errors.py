@@ -9,3 +9,8 @@ class DataDirNotSetError(RuntimeError):
 class BarsFileNotFoundError(FileNotFoundError):
     def __init__(self, path: Path):
         super().__init__(f"No bars file at {path}. Run a trade-plumber update for this symbol first.")
+
+
+class SystemWithoutRulesError(ValueError):
+    def __init__(self, system: str):
+        super().__init__(f'System "{system}" needs at least one entry rule and one exit rule.')

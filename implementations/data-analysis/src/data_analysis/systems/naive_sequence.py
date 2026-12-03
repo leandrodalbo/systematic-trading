@@ -1,20 +1,19 @@
-import pandas as pd
-
+from data_analysis.core.constants import NAIVE_SEQUENCE_SYSTEM
 from data_analysis.domain.market import MarketDirection
+from data_analysis.rules.entries import ConsecutiveDays
+from data_analysis.rules.exits import HoldingDays, ProfitTarget, StopLoss
+from data_analysis.systems.system import System
 
 
-def consecutive_days(closes: pd.Series, days: int, direction: MarketDirection) -> pd.Series:
-    """True on each day whose last `days` closes all moved in `direction` vs the day before.
-
-    A flat day breaks the run. The first `days` days are always False: they have fewer than `days` moves behind them.
-    """
-    moved = _moved(closes.diff(), direction)
-    return moved.rolling(days).sum() == days
-
-
-def _moved(changes: pd.Series, direction: MarketDirection) -> pd.Series:
-    match direction:
-        case MarketDirection.BULLISH:
-            return changes > 0
-        case MarketDirection.BEARISH:
-            return changes < 0
+def naive_sequence_system(
+    days_in_a_row: int,
+    direction: MarketDirection,
+    stop_percent: float,
+    target_percent: float,
+    holding_days: int,
+) -> System:
+    return System(
+        name=NAIVE_SEQUENCE_SYSTEM,
+        entry_rules=(ConsecutiveDays(days_in_a_row, direction),),
+        exit_rules=(StopLoss(stop_percent), ProfitTarget(target_percent), HoldingDays(holding_days)),
+    )

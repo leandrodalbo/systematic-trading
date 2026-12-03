@@ -1,31 +1,20 @@
-from dataclasses import replace
-
 import pandas as pd
 import pytest
 
 from data_analysis.domain.summary import Summary
-from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason, OpenTrade
+from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason
 
 
 @pytest.fixture
-def closed_trade(setup):
+def closed_trade(trade):
     """Builds a closed SPY trade: quantity 100 bought at 100 (10,000), sold at `exit_price` after `days_held` bars."""
     def build(exit_price, days_held):
-        entry_date = pd.Timestamp("2026-01-05")
         return ClosedTrade(
-            open_trade=OpenTrade.from_entry("SPY", entry_date, 100, setup),
-            exit=Exit.at_close(entry_date + pd.Timedelta(days=days_held), exit_price, ExitReason.HOLDING_DAYS),
+            open_trade=trade,
+            exit=Exit.at_close(trade.entry_date + pd.Timedelta(days=days_held), exit_price, ExitReason.HOLDING_DAYS),
             quantity=100,
             days_held=days_held,
         )
-    return build
-
-
-@pytest.fixture
-def trade_with(trade, setup):
-    """Builds the `trade` fixture's SPY trade at 100 with some setup fields changed (`None` = off)."""
-    def build(**changes):
-        return OpenTrade.from_entry(trade.ticker, trade.entry_date, trade.entry_price, replace(setup, **changes))
     return build
 
 

@@ -1,8 +1,26 @@
+from dataclasses import dataclass
+
 import pandas as pd
 import pytest
 
-from data_analysis.domain.market import Bar
-from data_analysis.domain.trade import OpenTrade, SystemTradeSetup
+from data_analysis.domain.trade import OpenTrade
+
+
+@dataclass(frozen=True)
+class _BuyOn:
+    """An entry rule with fixed signals, one per bar of the full history (fails on a shorter one)."""
+    days: tuple[bool, ...]
+
+    def signals(self, bars: pd.DataFrame) -> pd.Series:
+        return pd.Series(self.days, index=bars.index)
+
+
+@pytest.fixture
+def buy_on():
+    """Builds an entry rule that buys on the `True` days."""
+    def build(days):
+        return _BuyOn(tuple(days))
+    return build
 
 
 @pytest.fixture
@@ -14,33 +32,23 @@ def daily():
 
 
 @pytest.fixture
-def setup():
-    """A system with a 2% stop, a 5% target and 7 holding days."""
-    return SystemTradeSetup(system="naive-sequence", stop_percent=2, target_percent=5, holding_days=7)
-
-
-@pytest.fixture
-def bar():
-    """Builds one daily bar."""
-    def build(open, high, low, close):
-        return Bar(open=open, high=high, low=low, close=close)
+def bars():
+    """Builds daily bars from (open, high, low, close) rows, one per calendar day from 2026-01-05."""
+    def build(rows):
+        dates = pd.date_range("2026-01-05", periods=len(rows), freq="D")
+        return pd.DataFrame(rows, index=dates, columns=["open", "high", "low", "close"], dtype=float)
     return build
 
 
 @pytest.fixture
-def exit_date():
-    """A day a few bars after the `trade` fixture's entry."""
-    return pd.Timestamp("2026-01-08")
+def closing_at(bars):
+    """Builds flat daily bars: all four prices are the day's close."""
+    def build(closes):
+        return bars([(close, close, close, close) for close in closes])
+    return build
 
 
 @pytest.fixture
-def trade(setup):
-    """SPY bought at 100: stop 98, target 105, 7 holding days."""
-    return OpenTrade(
-        ticker="SPY",
-        entry_date=pd.Timestamp("2026-01-05"),
-        entry_price=100,
-        stop_price=98,
-        target_price=105,
-        setup=setup,
-    )
+def trade():
+    """SPY bought at 100 on the first day of `bars`."""
+    return OpenTrade(ticker="SPY", entry_date=pd.Timestamp("2026-01-05"), entry_price=100)

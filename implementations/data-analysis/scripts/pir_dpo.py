@@ -9,17 +9,15 @@ from report import finished, print_summaries
 
 from data_analysis.backtest.run import run_backtest
 from data_analysis.core.constants import (
+    PIR_DPO_SYSTEM,
     PIR_DPO_SYSTEM_MA_WINDOW,
     PIR_DPO_SYSTEM_PIR_WINDOW,
 )
 from data_analysis.data.bars import load_bars
-from data_analysis.domain.market import AssetClass, BarColumn
+from data_analysis.domain.market import AssetClass
 from data_analysis.domain.summary import Summary
-from data_analysis.domain.trade import SystemTradeSetup
-from data_analysis.systems.pir_dpo import pir_dpo_signals
+from data_analysis.systems.pir_dpo import pir_dpo_system
 
-SYSTEM = "pir-dpo-system"
-SETUP = SystemTradeSetup(system=SYSTEM)
 INITIAL_EQUITY = 100_000
 TRADE_SIZE = 10_000
 
@@ -39,7 +37,7 @@ TICKERS = (
 
 
 def main() -> None:
-    header = (f"{SYSTEM}: MA {PIR_DPO_SYSTEM_MA_WINDOW}, PIR {PIR_DPO_SYSTEM_PIR_WINDOW}, no stop, "
+    header = (f"{PIR_DPO_SYSTEM}: MA {PIR_DPO_SYSTEM_MA_WINDOW}, PIR {PIR_DPO_SYSTEM_PIR_WINDOW}, no stop, "
               f"no holding days, {TRADE_SIZE:,} per trade on {INITIAL_EQUITY:,}")
     print_summaries(header, dict(_backtest(ticker) for ticker in TICKERS))
 
@@ -47,19 +45,14 @@ def main() -> None:
 def _backtest(ticker: _Ticker) -> tuple[str, Summary]:
     """One backtest over every finished bar: its label (ticker, levels and years) and its summary."""
     bars = finished(load_bars(ticker.symbol, ticker.asset_class))
-    entries, exits = pir_dpo_signals(
-        bars[BarColumn.CLOSE], buy_below=ticker.buy_below, sell_above=ticker.sell_above
-    )
     trades, equity = run_backtest(
         bars=bars,
-        entries=entries,
-        setup=SETUP,
+        system=pir_dpo_system(buy_below=ticker.buy_below, sell_above=ticker.sell_above),
         ticker=ticker.symbol,
         start=bars.index[0],
         end=bars.index[-1],
         initial_equity=INITIAL_EQUITY,
         trade_size=TRADE_SIZE,
-        exits=exits,
     )
     label = f"{ticker.symbol} {ticker.buy_below}/{ticker.sell_above} {bars.index[0]:%Y}–{bars.index[-1]:%Y}"
     return label, Summary.from_run(trades, equity, INITIAL_EQUITY)
