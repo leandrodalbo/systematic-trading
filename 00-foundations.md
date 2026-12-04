@@ -60,12 +60,4 @@ Survivorship bias: If you only test companies that survived, you ignore the fail
 
 In short: A great backtest can sometimes be luck, not skill.
 
-## Parallel track: manual investing (optional)
-
-Separate from the systematic project: research and buy single stocks by hand. Keep this money fully separate from anything the system will trade.
-
-- **Broker: XTB** — FCA-regulated, free stock/ETF dealing at normal volumes, easiest UK app to start with.
-- **Read:** *Advanced Stocks Analysis – A Fundamentalist Approach* — Luciano Storelli — [Amazon](https://www.amazon.co.uk/dp/B0C5YQLBZ5). Fundamental analysis (financial statements, valuation), not quant.
-- **Steps:** open the account, read the book, research 1–2 companies, buy a small position if convinced. No automation, no backtest: the point is the fundamental-analysis skill the systematic side doesn't teach.
-
 **Next:** [01-market-mechanics.md](01-market-mechanics.md)

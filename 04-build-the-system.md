@@ -7,23 +7,17 @@
 - Vectorized vs. event-driven backtesting, and why event-driven avoids look-ahead bias
 - Position sizing basics; honest fees + slippage (from Phase 01)
 - Reporting: equity curve, drawdown curve, win rate, average win/loss, Sharpe
+- Momentum and pairs/cointegration, as contrast: what mean reversion *isn't*
+
+## Read
+
+- *Algorithmic Trading: Winning Strategies and Their Rationale* — Ernest Chan — [Amazon](https://www.amazon.co.uk/s?k=Algorithmic+Trading+Ernest+Chan+Winning+Strategies). For the momentum/pairs contrast. ~224 pages ≈ **11 days**. Read while building. Notes go in `knowledge/algorithmic-trading-notes.md`.
 
 ## Free tools
 
 - Python (`pandas`): indicators, signals, a hand-rolled bar-by-bar backtest loop. Hand-rolling teaches more than a framework the first time. Write the signal code so the backtest and the live service (Phase 07) call the same functions ([knowledge/architecture.md](knowledge/architecture.md)).
 - `matplotlib` for report charts.
 - `vectorbt` (optional, later): fast parameter sweeps once the hand-rolled version works.
-- QuantConnect / LEAN: see below.
-
-## QuantConnect / LEAN (note for later)
-
-Cloud backtesting + live trading platform on LEAN, their open-source (Apache 2.0) event-driven engine. Python or C#.
-
-- **Free cloud tier:** browser backtests on slow shared nodes (one at a time), Jupyter notebooks (`QuantBook`), their data inside the cloud (US equities/ETFs, options, futures, forex, crypto; survivorship-bias-free, corporate actions handled).
-- **Not free:** downloading their data, live trading (usually cloud paper trading too), faster/parallel nodes, large optimizations, premium alt-data.
-- **Our own data → run LEAN locally (free):** clone LEAN or use the `lean` CLI + Docker. Ships with sample data only (SPY and a few others). Feed it our Phase 02 CSVs (convert to LEAN format or load as custom data). Then data quality is on us: splits, dividends, gaps, survivorship. Local live trading via supported brokers also works.
-
-**Use here:** a cross-check, not our engine. Prototype in the free cloud on their clean data, compare with our Python backtest. If they disagree, it's usually a bug in our data pipeline. Tiers change: check quantconnect.com/pricing first.
 
 ## Steps
 
