@@ -191,7 +191,8 @@ Keep it simple and straightforward.
 
 - Position size: separate from the system, from the best estimate trades + risk tolerance.
 - safe-f: biggest fraction of the account per trade that stays inside the risk tolerance.
-- CAR25: yearly growth at the 25th percentile with safe-f. Bandy's objective function.
+- CAR25: yearly growth (CAR) at the 25th percentile with safe-f. Bandy's objective function.
+  - 25% of the possible futures do worse, 75% do better. CAR50 is the middle one.
 
 ### System health
 
@@ -509,3 +510,69 @@ Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-syst
 - Not the same as a trailing exit: in the example above, it stays at 95.
 - Hurts swing trading systems. Our PIRDPO test agrees: the 5% stop hurt QQQ and BTC.
 - Without it, single losses can be deep: up to 17% (QQQ) and 24% (BTC) in that test.
+
+## Day 6 (2026-12-04): chapters 7 and 8, Entries and Risk (to page 160)
+
+Checked against: <https://smarttradingstrategies.com/mean-reversion-trading-systems-by-howard-bandy/>
+(someone's notes on the book),
+<https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/average-true-range-atr-and-average-true-range-percent-atrp> (ATR),
+<https://aussiestockforums.com/threads/trading-model-metrics.33027> (safe-f).
+
+### Entries
+
+- Act on a good system's signals as soon as possible: about a third of the price change happens overnight.
+- Market on close: buy at today's close. Needs real-time data just before the close, or a trade in the after-hours market.
+- Next day open: update the data and run the system in the evening, buy at the next open.
+- Limit order (long): buy below the current price.
+- Stop order (long): buy above the current price.
+
+### Controlling risk
+
+- Account growth depends on the system and on the risk tolerance.
+- Every system can lose.
+- Decide the drawdown you accept, and think through the possible scenarios.
+- Understand the backtest results, then set the position size.
+- When the system's performance changes, the position size changes too.
+- Max fraction: the biggest part of the account per trade that keeps the drawdown under X% with Z%
+  certainty. Same idea as safe-f (Day 2).
+
+### ATR (average true range)
+
+- Measures volatility: how much the price moves in a day. It doesn't show direction.
+- True range (one day) = the biggest of:
+  - high − low
+  - high − yesterday's close (without the sign)
+  - low − yesterday's close (without the sign)
+- Yesterday's close is there to count overnight gaps.
+- ATR(n) = the average true range of the last n days.
+- Wilder's original ATR uses a smoothed average, usually 14 days.
+- ATR is in dollars. Divide by the price to compare tickers or years.
+
+### ATR filter
+
+- Mean reversion works best when volatility is high.
+- ATRPR = percent rank of the ATR: where today's ATR sits among its past values, from 0 to 100.
+- Rule: only buy when ATRPR is 50 or higher. Trades between 5 and 45 earn much less.
+- Book results, filtered vs unfiltered:
+  - 40% fewer trades
+  - more winning trades (%)
+  - lower drawdowns
+  - CAR 11% vs 7%
+
+### Moving average filter
+
+- Compares the last close with a moving average.
+- Traditional wisdom: never buy when the close is below the 200-day average.
+- The longer the average, the longer the system stays flat, and the more good trades it misses.
+- Bandy: there are better filters than moving averages.
+
+### Position size
+
+- The right size controls the risk and lets the account grow as much as possible.
+- The number and size of the losing trades matter most for account growth.
+- How to find the max fraction (safe-f):
+  1. Set the risk tolerance: a drawdown of more than X%, and the chance of it you accept.
+  2. Take the best estimate trades, all the same size.
+  3. Build about a thousand random trade sequences, each as long as the period ahead (e.g. 2 years).
+  4. Work out the max drawdown of each one.
+  5. Change the fraction and repeat, until the chance of a drawdown over X% matches the one you accept.

@@ -38,7 +38,7 @@ failures both get published. Most trading accounts sell signals; we show the tes
 3. **Trap of the month.** A mistake on purpose (look-ahead bias, overfitting, survivorship bias):
    same data, wrong method, fake great result.
 4. **Fundamentals corner.** One company number explained (P/E, free cash flow, debt), then tested
-   as a rule. Free data: SEC EDGAR. Reading: Storelli (Phase 00, manual investing track).
+   as a rule. Free data: SEC EDGAR. Reading: Storelli (Phase 03).
 5. **Build log.** The system itself: trade-plumber fetches data, data-analysis tests it. One real
    design detail each time.
 6. **Paper-trading journal** (from Phase 07). Live paper trades in public, with the reason for
