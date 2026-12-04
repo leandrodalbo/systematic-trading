@@ -22,3 +22,12 @@ def backtest(buy_on):
             trade_size=10_000,
         )
     return run
+
+
+@pytest.fixture
+def bars_over(closing_at):
+    """Builds daily bars over `years`: the first `closes`, then the last of them until the end."""
+    def build(years, closes):
+        days = years * 365 + 1
+        return closing_at(closes + closes[-1:] * (days - len(closes)))
+    return build

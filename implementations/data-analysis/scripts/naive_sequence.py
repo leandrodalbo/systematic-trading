@@ -15,8 +15,9 @@ from report import finished, print_summaries
 from data_analysis.backtest.run import run_backtest
 from data_analysis.core.constants import NAIVE_SEQUENCE_SYSTEM
 from data_analysis.data.bars import load_bars
+from data_analysis.domain.equity import drawdown_percent, return_percent
 from data_analysis.domain.market import AssetClass, MarketDirection
-from data_analysis.domain.summary import Summary, drawdown_percent, return_percent
+from data_analysis.domain.summary import Summary
 from data_analysis.systems.naive_sequence import naive_sequence_system
 
 HOLDING_DAYS = 7
