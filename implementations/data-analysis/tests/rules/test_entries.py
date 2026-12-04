@@ -1,7 +1,12 @@
 import pytest
 
 from data_analysis.domain.market import MarketDirection
-from data_analysis.rules.entries import ConsecutiveDays, PirDpoBelow
+from data_analysis.rules.entries import (
+    AtrRankReaches,
+    ConsecutiveDays,
+    PirDpoBelow,
+    PriceAboveAverage,
+)
 
 
 @pytest.mark.parametrize(
@@ -39,10 +44,54 @@ def test_pir_dpo_below(closing_at, level, closes, expected):
 
 
 @pytest.mark.parametrize(
+    "level, ranges, expected",
+    [
+        pytest.param(50, [2, 3, 4], [False, False, True], id="above-the-level"),
+        pytest.param(50, [2, 4, 3], [False, False, True], id="on-the-level"),
+        pytest.param(75, [2, 4, 3], [False, False, False], id="below-the-level"),
+        pytest.param(50, [4, 4, 4], [False, False, False], id="flat"),
+        pytest.param(50, [2, 4], [False, False], id="not-ready"),
+    ],
+)
+def test_atr_rank_reaches(ranging, level, ranges, expected):
+    rule = AtrRankReaches(level=level, atr_window=1, rank_window=3)
+
+    assert rule.signals(ranging(ranges)).tolist() == expected
+
+
+@pytest.mark.parametrize(
+    "closes, expected",
+    [
+        pytest.param([10, 12], [False, True], id="above"),
+        pytest.param([12, 10], [False, False], id="below"),
+        pytest.param([10, 10], [False, False], id="on-the-average"),
+        pytest.param([10], [False], id="not-ready"),
+    ],
+)
+def test_price_above_average(closing_at, closes, expected):
+    rule = PriceAboveAverage(window=2)
+
+    assert rule.signals(closing_at(closes)).tolist() == expected
+
+
+@pytest.mark.parametrize(
+    "rule, expected",
+    [
+        pytest.param(AtrRankReaches(level=50), AtrRankReaches(level=50, atr_window=14, rank_window=100), id="atr-rank-reaches"),
+        pytest.param(PriceAboveAverage(), PriceAboveAverage(window=200), id="price-above-average"),
+    ],
+)
+def test_default_lengths(rule, expected):
+    assert rule == expected
+
+
+@pytest.mark.parametrize(
     "rule",
     [
         pytest.param(ConsecutiveDays(days=3, direction=MarketDirection.BEARISH), id="consecutive-days"),
         pytest.param(PirDpoBelow(level=25, ma_window=2, pir_window=3), id="pir-dpo-below"),
+        pytest.param(AtrRankReaches(level=50, atr_window=1, rank_window=3), id="atr-rank-reaches"),
+        pytest.param(PriceAboveAverage(window=2), id="price-above-average"),
     ],
 )
 def test_keeps_dates(closing_at, rule):

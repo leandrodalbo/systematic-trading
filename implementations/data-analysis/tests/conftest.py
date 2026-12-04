@@ -49,6 +49,14 @@ def closing_at(bars):
 
 
 @pytest.fixture
+def ranging(bars):
+    """Builds daily bars that close at 100, each with its own distance from low to high."""
+    def build(ranges):
+        return bars([(100, 100 + size / 2, 100 - size / 2, 100) for size in ranges])
+    return build
+
+
+@pytest.fixture
 def trade():
     """SPY bought at 100 on the first day of `bars`."""
     return OpenTrade(ticker="SPY", entry_date=pd.Timestamp("2026-01-05"), entry_price=100)
