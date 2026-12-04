@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import pandas as pd
 import pytest
 
-from data_analysis.domain.trade import OpenTrade
+from data_analysis.domain.trade import ClosedTrade, Exit, ExitReason, OpenTrade
 
 
 @dataclass(frozen=True)
@@ -60,3 +60,16 @@ def ranging(bars):
 def trade():
     """SPY bought at 100 on the first day of `bars`."""
     return OpenTrade(ticker="SPY", entry_date=pd.Timestamp("2026-01-05"), entry_price=100)
+
+
+@pytest.fixture
+def closed_trade(trade):
+    """Builds a closed SPY trade: quantity 100 bought at 100 (10,000), sold at `exit_price` after `days_held` bars."""
+    def build(exit_price, days_held):
+        return ClosedTrade(
+            open_trade=trade,
+            exit=Exit.at_close(trade.entry_date + pd.Timedelta(days=days_held), exit_price, ExitReason.HOLDING_DAYS),
+            quantity=100,
+            days_held=days_held,
+        )
+    return build
