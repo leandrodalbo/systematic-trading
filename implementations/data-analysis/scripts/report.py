@@ -19,10 +19,15 @@ def finished(bars: pd.DataFrame) -> pd.DataFrame:
 
 def print_summaries(header: str, summaries: dict[str, Summary]) -> None:
     """The header, then one column per run."""
+    print_table(header, {label: asdict(summary) for label, summary in summaries.items()})
+
+
+def print_table(header: str, columns: dict[str, dict[str, float | None]]) -> None:
+    """The header, then one column per run: each column maps a row name to its value."""
     print(header)
     table = pd.DataFrame({
-        label: {name: _format(name, value) for name, value in asdict(summary).items()}
-        for label, summary in summaries.items()
+        label: {name: _format(name, value) for name, value in column.items()}
+        for label, column in columns.items()
     })
     print(table.to_string())
 

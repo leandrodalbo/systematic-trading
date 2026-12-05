@@ -72,4 +72,4 @@ before they recovered, especially on BTC, where 5% is a normal day.
 
 From Howard Bandy, *Mean Reversion Trading Systems*, chapter 5.
 
-[The script on GitHub](https://github.com/leandrodalbo/systematic-trading/blob/main/implementations/data-analysis/scripts/pir_dpo.py)
+Next: [BTC PIRDPO: CAR25 −1.10% to 2.75%](/notes/filtered-pir-dpo/)
