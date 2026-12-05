@@ -69,3 +69,5 @@ SPY 2016–2026:
 
 - **After 3 up days (trend):** 211 trades, 50% winners, average win +1.39%
 - **After 3 down days (mean reversion):** 185 trades, 45% winners, average win +1.73%
+
+Related: [position size and CAR25](/concepts/position-size/).
