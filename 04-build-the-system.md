@@ -8,10 +8,12 @@
 - Position sizing basics; honest fees + slippage (from Phase 01)
 - Reporting: equity curve, drawdown curve, win rate, average win/loss, Sharpe
 - Momentum and pairs/cointegration, as contrast: what mean reversion *isn't*
+- Machine learning basics: regression and simple neural networks on stock prices
 
 ## Read
 
-- *Algorithmic Trading: Winning Strategies and Their Rationale* — Ernest Chan — [Amazon](https://www.amazon.co.uk/s?k=Algorithmic+Trading+Ernest+Chan+Winning+Strategies). For the momentum/pairs contrast. ~224 pages ≈ **11 days**. Read while building. Notes go in `knowledge/algorithmic-trading-notes.md`.
+1. *Python Machine Learning By Example* (4th ed.) — Yuxi (Hayden) Liu — [Amazon](https://www.amazon.co.uk/s?k=Python+Machine+Learning+By+Example+Yuxi+Liu). Moved here from Phase 09 (user, 2026-12-05). Read first, before Chan: machine learning in Python helps the job search. General ML, not finance: read for how it works, not trading advice. Chapters 1 (skim if scikit-learn/PyTorch is rusty), 5 and 6 (stock prices with regression, then ANNs). ~120 of 518 pages ≈ **8 days**. Read more chapters if it helps with jobs. Notes go in `knowledge/machine-learning-notes.md`. Any model result stays in-sample until Phase 05 checks it: say so on the site and on X.
+2. *Algorithmic Trading: Winning Strategies and Their Rationale* — Ernest Chan — [Amazon](https://www.amazon.co.uk/s?k=Algorithmic+Trading+Ernest+Chan+Winning+Strategies). For the momentum/pairs contrast. ~224 pages ≈ **11 days**. Read while building. Notes go in `knowledge/algorithmic-trading-notes.md`.
 
 ## Free tools
 
